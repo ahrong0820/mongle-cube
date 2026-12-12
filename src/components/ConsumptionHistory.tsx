@@ -1,5 +1,5 @@
 import type { DishData, DishPreparation } from '../data/dishPreparationTypes'
-import { DishOutcomeList, getDishOutcomePreparations } from './DishOutcomeList'
+import { DishOutcomeCard, getDishOutcomePreparations } from './DishOutcomeList'
 import { useMemo } from 'react'
 import {
   formatHistoryDateLabel,
@@ -32,6 +32,7 @@ interface RecordGroup {
   key: string
   label: string
   records: ConsumptionRecord[]
+  outcomes: DishPreparation[]
 }
 
 function sortRecords(records: ConsumptionRecord[]) {
@@ -43,7 +44,7 @@ function sortRecords(records: ConsumptionRecord[]) {
   })
 }
 
-function groupRecords(records: ConsumptionRecord[]): RecordGroup[] {
+function groupRecords(records: ConsumptionRecord[], outcomes: DishPreparation[]): RecordGroup[] {
   const groups = new Map<string, RecordGroup>()
 
   for (const record of sortRecords(records)) {
@@ -56,11 +57,18 @@ function groupRecords(records: ConsumptionRecord[]): RecordGroup[] {
         key,
         label: formatHistoryDateLabel(record.consumedAt),
         records: [record],
+        outcomes: [],
       })
     }
   }
 
-  return [...groups.values()]
+  for (const prep of outcomes) {
+    const key = getSeoulDateKey(prep.consumedAt!)
+    const current = groups.get(key)
+    if (current) current.outcomes.push(prep)
+    else groups.set(key, { key, label: formatHistoryDateLabel(prep.consumedAt!), records: [], outcomes: [prep] })
+  }
+  return [...groups.values()].sort((a, b) => b.key.localeCompare(a.key))
 }
 
 function getTodaySummary(records: ConsumptionRecord[]) {
@@ -158,8 +166,8 @@ export function ConsumptionHistory({
   onEditDishTime,
   onExportAiCsv,
 }: ConsumptionHistoryProps) {
-  const groups = useMemo(() => groupRecords(records), [records])
   const separateOutcomes = useMemo(() => getDishOutcomePreparations(dishData), [dishData])
+  const groups = useMemo(() => groupRecords(records, separateOutcomes), [records, separateOutcomes])
   const today = useMemo(() => getTodaySummary(records), [records])
   const week = useMemo(() => getSevenDaySummary(records), [records])
   const reactionSummary = useMemo(() => getReactionSummary(records), [records])
@@ -203,10 +211,6 @@ export function ConsumptionHistory({
         </div>
       </div>
 
-      <DishOutcomeList dishData={dishData} onEditDishTime={onEditDishTime} />
-      {separateOutcomes.length > 0 && (
-        <p className="dish-outcome-hint">일부 먹음·미섭취 {separateOutcomes.length}끼니는 위에 별도로 표시했어요. 큐브별 섭취 수량을 추정하지 않아요.</p>
-      )}
       {records.length > 0 && (
         <div className="week-summary" aria-label="최근 7일 먹은 큐브 수">
           <div className="week-summary__heading">
@@ -261,11 +265,26 @@ export function ConsumptionHistory({
                       선택 시간 수정
                     </button>
                   )}
-                  <span>{group.records.length}개</span>
+                  <span>{group.records.length}개{group.outcomes.length > 0 && ` · 별도 ${group.outcomes.length}끼니`}</span>
                 </div>
               </header>
               <ol>
-                {groupConsumptionRecordsForDisplay(group.records).map((displayGroup) => {
+                {[
+                  ...groupConsumptionRecordsForDisplay(group.records).map((displayGroup) => ({
+                    kind: 'cube' as const, time: displayGroup.records[0].consumedAt, displayGroup,
+                  })),
+                  ...group.outcomes.map((prep) => ({
+                    kind: 'dish' as const, time: prep.consumedAt!, prep,
+                  })),
+                ].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).map((entry) => {
+                  if (entry.kind === 'dish') {
+                    return (
+                      <li className="log-row log-row--dish-outcome" key={`dish:${entry.prep.id}`}>
+                        <DishOutcomeCard prep={entry.prep} dishData={dishData} compact onEditDishTime={onEditDishTime} />
+                      </li>
+                    )
+                  }
+                  const displayGroup = entry.displayGroup
                   const representative = displayGroup.records[0]
                   const unitText =
                     displayGroup.unitAmount && displayGroup.unit
