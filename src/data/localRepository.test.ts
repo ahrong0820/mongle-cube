@@ -22,7 +22,7 @@ describe('로컬 큐브 저장소', () => {
     const repository = new LocalCubeRepository()
     const created = await repository.create(draft)
 
-    expect(created.expiresAt).toBe('2026-09-07T01:30:00.000Z')
+    expect(created.expiresAt).toBe('2026-09-23T01:30:00.000Z')
     expect(created.category).toBe('topping')
     expect(await new LocalCubeRepository().list()).toHaveLength(1)
 
@@ -362,7 +362,7 @@ describe('로컬 큐브 저장소', () => {
             householdId: 'local',
             name: '당근',
             preparedAt: draft.preparedAt,
-            expiresAt: '2026-09-07T01:30:00.000Z',
+            expiresAt: '2026-09-23T01:30:00.000Z',
             quantity: 2,
             unitAmount: 20,
             unit: 'g',
@@ -386,7 +386,7 @@ describe('로컬 큐브 저장소', () => {
             householdId: 'local',
             name: '당근',
             preparedAt: draft.preparedAt,
-            expiresAt: '2026-09-07T01:30:00.000Z',
+            expiresAt: '2026-09-23T01:30:00.000Z',
             quantity: 2,
             unitAmount: 20,
             unit: 'g',
@@ -407,7 +407,7 @@ describe('로컬 큐브 저장소', () => {
           householdId: 'local',
           name: '당근',
           preparedAt: draft.preparedAt,
-          expiresAt: '2026-09-07T01:30:00.000Z',
+          expiresAt: '2026-09-23T01:30:00.000Z',
           quantity: 2,
           unitAmount: 20,
           unit: 'g',
