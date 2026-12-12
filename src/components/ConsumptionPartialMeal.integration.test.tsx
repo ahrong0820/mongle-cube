@@ -69,8 +69,8 @@ describe('부분 섭취만 기록한 날의 가시성', () => {
     />)
     expect(screen.queryByText('한 끼 섭취 상태')).not.toBeInTheDocument()
     expect(screen.queryByText(/위에 별도로 표시했어요/)).not.toBeInTheDocument()
-    const today = screen.getByRole('heading', { name: '오늘', exact: true }).closest<HTMLElement>('section')!
-    const yesterday = screen.getByRole('heading', { name: '어제', exact: true }).closest<HTMLElement>('section')!
+    const today = screen.getByRole('heading', { name: /^오늘$/ }).closest<HTMLElement>('section')!
+    const yesterday = screen.getByRole('heading', { name: /^어제$/ }).closest<HTMLElement>('section')!
     expect(within(today).queryByText('일부 먹음')).not.toBeInTheDocument()
     const rows = within(yesterday).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
