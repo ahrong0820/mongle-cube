@@ -11,12 +11,12 @@ import {
 } from './date'
 
 describe('이유식 큐브 날짜 계산', () => {
-  it('서울 제작 시각에서 정확히 14일 뒤를 계산한다', () => {
+  it('서울 제작 시각에서 정확히 30일 뒤를 계산한다', () => {
     const preparedAt = fromSeoulDateTimeInput('2026-08-24T10:30')
 
     expect(preparedAt).toBe('2026-08-24T01:30:00.000Z')
-    expect(calculateExpiresAt(preparedAt)).toBe('2026-09-07T01:30:00.000Z')
-    expect(toSeoulDateTimeInput(calculateExpiresAt(preparedAt))).toBe('2026-09-07T10:30')
+    expect(calculateExpiresAt(preparedAt)).toBe('2026-09-23T01:30:00.000Z')
+    expect(toSeoulDateTimeInput(calculateExpiresAt(preparedAt))).toBe('2026-09-23T10:30')
   })
 
   it('72시간 경계와 기한 시각을 일관되게 분류한다', () => {

@@ -136,36 +136,55 @@ function parseState(raw: string): LocalState | null {
   }
 }
 
+// Upgrade only still-valid legacy 14-day freezer stock; never revive
+// expired batches or rewrite consumed/empty batches merely by reading them.
+function migrateLocalFreezerExpiry(state: LocalState): LocalState {
+  const now = new Date()
+  let changed = false
+  const batches = state.batches.map((batch) => {
+    const previousExpiry = new Date(batch.expiresAt).getTime()
+    const prepared = new Date(batch.preparedAt).getTime()
+    if (batch.quantity <= 0 || previousExpiry <= now.getTime() ||
+        previousExpiry !== prepared + 14 * 24 * 60 * 60 * 1000) return batch
+    changed = true
+    return { ...batch, expiresAt: calculateExpiresAt(batch.preparedAt), updatedAt: now.toISOString() }
+  })
+  if (!changed) return state
+  const next = { ...state, batches }
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  return next
+}
+
 function readState(): LocalState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = parseState(raw)
-      if (parsed) return parsed
+      if (parsed) return migrateLocalFreezerExpiry(parsed)
     }
 
     const previousRaw = window.localStorage.getItem(PREVIOUS_STORAGE_KEY)
     if (previousRaw) {
       const parsed = parseState(previousRaw)
-      if (parsed) return parsed
+      if (parsed) return migrateLocalFreezerExpiry(parsed)
     }
 
     const olderRaw = window.localStorage.getItem(OLDER_STORAGE_KEY)
     if (olderRaw) {
       const parsed = parseState(olderRaw)
-      if (parsed) return parsed
+      if (parsed) return migrateLocalFreezerExpiry(parsed)
     }
 
     const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY)
     if (!legacyRaw) return emptyState()
     const legacyBatches = JSON.parse(legacyRaw) as StoredCubeBatch[]
-    return {
+    return migrateLocalFreezerExpiry({
       version: 4,
       batches: Array.isArray(legacyBatches) ? legacyBatches.map(normalizeBatch) : [],
       consumptionRecords: [],
       mealPlanItems: [],
       babyProfile: { birthDate: null, weaningStartedOn: null },
-    }
+    })
   } catch {
     return emptyState()
   }
@@ -255,7 +274,7 @@ export class LocalCubeRepository implements CubeRepository {
       updated = {
         ...batch,
         ...draft,
-        expiresAt: calculateExpiresAt(draft.preparedAt),
+        expiresAt: draft.preparedAt === batch.preparedAt ? batch.expiresAt : calculateExpiresAt(draft.preparedAt),
         updatedAt: new Date().toISOString(),
       }
       return updated

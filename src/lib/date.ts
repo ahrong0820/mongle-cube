@@ -1,6 +1,6 @@
 import type { CubeBatch, ExpiryStatus } from '../types'
 
-export const HOUSEHOLD_EXPIRY_DAYS = 14
+export const HOUSEHOLD_EXPIRY_DAYS = 30
 export const SOON_HOURS = 72
 
 const HOUR_MS = 60 * 60 * 1000

@@ -113,11 +113,14 @@ export function CubeFormSheet({
 
   const expiryPreview = useMemo(() => {
     try {
+      if (initial && toSeoulDateTimeInput(initial.preparedAt) === form.preparedLocal) {
+        return formatDateTime(initial.expiresAt)
+      }
       return formatDateTime(calculateExpiresAt(fromSeoulDateTimeInput(form.preparedLocal)))
     } catch {
       return '날짜를 확인해 주세요'
     }
-  }, [form.preparedLocal])
+  }, [form.preparedLocal, initial])
 
   const recipeSuggestions = useMemo(() => {
     if (initial || !form.name.trim()) return []
@@ -395,7 +398,7 @@ export function CubeFormSheet({
           <div className="expiry-preview">
             <Icon name="snowflake" size={20} />
             <div>
-              <span>가정 기준 냉동 14일</span>
+              <span>가정 기준 냉동 30일</span>
               <strong>{expiryPreview}까지</strong>
             </div>
           </div>
