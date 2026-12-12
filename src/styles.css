@@ -3905,4 +3905,6 @@ a {
 .dish-outcome-summary__meal-header strong {font-size:12px}
 .dish-outcome-summary__meal-header b {font-size:11px;color:#856039}
 .dish-outcome-summary__meal>small {color:var(--muted);font-size:10px;line-height:1.5}
-.dish-outcome-hint {font-size:11px;line-height:1.55;color:var(--muted);padding:0 5px}
+.log-row--dish-outcome .dish-outcome-summary__meal {border:0;border-radius:0;padding:0;background:transparent}
+.log-row--dish-outcome .reaction-row__edit {justify-self:start}
+.dish-outcome-summary__meal .reaction-row__edit {width:auto;justify-self:start}
