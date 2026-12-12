@@ -38,6 +38,35 @@ describe('로컬 큐브 저장소', () => {
     expect(await repository.list()).toEqual([])
   })
 
+  it('남은 유효한 14일 재고만 30일로 이전하고 만료·소진 배치는 보존한다', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-30T01:30:00.000Z'))
+    try {
+      const repo = new LocalCubeRepository()
+      const base = await repo.create(draft)
+      const oldExpiry = '2026-09-07T01:30:00.000Z'
+      localStorage.setItem('mongle-cube-state-v4', JSON.stringify({
+        version: 4,
+        batches: [
+          { ...base, id: 'valid', expiresAt: oldExpiry },
+          { ...base, id: 'empty', expiresAt: oldExpiry, quantity: 0 },
+          { ...base, id: 'expired', preparedAt: '2026-08-01T01:30:00.000Z', expiresAt: '2026-08-15T01:30:00.000Z' },
+        ],
+        consumptionRecords: [], mealPlanItems: [],
+        babyProfile: { birthDate: null, weaningStartedOn: null },
+      }))
+      const batches = await repo.list()
+      expect(batches.find(b => b.id === 'valid')?.expiresAt).toBe('2026-09-23T01:30:00.000Z')
+      expect(batches.find(b => b.id === 'empty')?.expiresAt).toBe(oldExpiry)
+      expect(batches.find(b => b.id === 'expired')?.expiresAt).toBe('2026-08-15T01:30:00.000Z')
+      expect(batches.map(b => b.quantity)).toEqual([2, 0, 2])
+      vi.setSystemTime(new Date('2026-09-08T00:00:00.000Z'))
+      expect((await repo.list()).find(b => b.id === 'valid')?.expiresAt).toBe('2026-09-23T01:30:00.000Z')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('먹었어요 한 번으로 수량과 누적 기록을 함께 저장한다', async () => {
     const repository = new LocalCubeRepository()
     const created = await repository.create({ ...draft, quantity: 1 })
